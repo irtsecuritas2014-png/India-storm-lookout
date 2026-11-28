@@ -3,7 +3,6 @@ import pytz
 import requests
 
 INDIA_LOCATIONS = {
-    # Delhi-NCR & Haryana
     "Gurugram": (28.4595, 77.0266),
     "New Delhi": (28.6139, 77.2090),
     "Noida": (28.5355, 77.3910),
@@ -14,7 +13,6 @@ INDIA_LOCATIONS = {
     "Ambala": (30.3782, 76.7767),
     "Panipat": (29.3909, 76.9635),
     "Karnal": (29.6857, 76.9905),
-    # North & Himalayas
     "Chandigarh": (30.7333, 76.7794),
     "Ludhiana": (30.9010, 75.8573),
     "Amritsar": (31.6340, 74.8723),
@@ -26,7 +24,6 @@ INDIA_LOCATIONS = {
     "Jammu": (32.7266, 74.8570),
     "Srinagar": (34.0837, 74.7973),
     "Leh": (34.1526, 77.5771),
-    # UP & Rajasthan
     "Lucknow": (26.8467, 80.9462),
     "Kanpur": (26.4499, 80.3319),
     "Varanasi": (25.3176, 82.9739),
@@ -39,7 +36,6 @@ INDIA_LOCATIONS = {
     "Kota": (25.2138, 75.8648),
     "Bikaner": (28.0229, 73.3119),
     "Jaisalmer": (26.9157, 70.9083),
-    # West India
     "Mumbai": (19.0760, 72.8777),
     "Pune": (18.5204, 73.8567),
     "Nagpur": (21.1458, 79.0882),
@@ -50,13 +46,11 @@ INDIA_LOCATIONS = {
     "Rajkot": (22.3039, 70.8022),
     "Bhuj": (23.2420, 69.6669),
     "Panaji": (15.4909, 73.8278),
-    # Central India
     "Bhopal": (23.2599, 77.4126),
     "Indore": (22.7196, 75.8577),
     "Jabalpur": (23.1815, 79.9864),
     "Gwalior": (26.2183, 78.1828),
     "Raipur": (21.2514, 81.6296),
-    # East & Northeast
     "Kolkata": (22.5726, 88.3639),
     "Siliguri": (26.7271, 88.3953),
     "Darjeeling": (27.0410, 88.2663),
@@ -69,7 +63,6 @@ INDIA_LOCATIONS = {
     "Imphal": (24.8170, 93.9368),
     "Agartala": (23.8315, 91.2868),
     "Gangtok": (27.3389, 88.6065),
-    # South India
     "Bengaluru": (12.9716, 77.5946),
     "Mysuru": (12.2958, 76.6394),
     "Mangaluru": (12.9141, 74.8560),
@@ -90,13 +83,17 @@ def build_dashboard():
   lats = ",".join(str(lat) for lat, lon in INDIA_LOCATIONS.values())
   lons = ",".join(str(lon) for lat, lon in INDIA_LOCATIONS.values())
 
-  url = (
-      f"https://open-meteo.com{lats}&longitude={lons}"
-      "&hourly=weather_code,precipitation_probability,wind_gusts_10m,cape"
-      "&timezone=Asia%2FKolkata&forecast_days=2"
-  )
+  params = {
+      "latitude": lats,
+      "longitude": lons,
+      "hourly": "weather_code,precipitation_probability,wind_gusts_10m,cape",
+      "timezone": "Asia/Kolkata",
+      "forecast_days": 2,
+  }
 
-  results = requests.get(url).json()
+  results = requests.get(
+      "https://open-meteo.com", params=params
+  ).json()
   ist = pytz.timezone("Asia/Kolkata")
   now_ist = datetime.datetime.now(ist)
   current_hour_str = now_ist.strftime("%Y-%m-%dT%H:00")
@@ -200,3 +197,4 @@ def build_dashboard():
 
 if __name__ == "__main__":
   build_dashboard()
+
