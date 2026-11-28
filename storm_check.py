@@ -32,8 +32,8 @@ INDIAN_CITIES = {
 
 def check_all_india_storms():
   city_names = list(INDIAN_CITIES.keys())
-  lats = ",".join(str(coords[0]) for coords in INDIAN_CITIES.values())
-  lons = ",".join(str(coords[1]) for coords in INDIAN_CITIES.values())
+  lats = ",".join(str(lat) for lat, lon in INDIAN_CITIES.values())
+  lons = ",".join(str(lon) for lat, lon in INDIAN_CITIES.values())
 
   url = (
       f"https://open-meteo.com{lats}&longitude={lons}"
@@ -67,7 +67,7 @@ def check_all_india_storms():
 
     city_alerts = []
     for i in range(start_idx, min(start_idx + 6, len(times))):
-      time_str = times[i].split("T")[1]
+      time_str = times[i][-5:]
       w_code = codes[i]
       gust = gusts[i]
       storm_energy = cape[i]
