@@ -1,4 +1,5 @@
 import datetime
+import time
 import pytz
 import requests
 
@@ -78,11 +79,9 @@ INDIA_LOCATIONS = {
 }
 
 
-def build_dashboard():
-  names = list(INDIA_LOCATIONS.keys())
-  lats = ",".join(str(lat) for lat, lon in INDIA_LOCATIONS.values())
-  lons = ",".join(str(lon) for lat, lon in INDIA_LOCATIONS.values())
-
+def fetch_batch(batch_items):
+  lats = ",".join(str(coords[0]) for _, coords in batch_items)
+  lons = ",".join(str(coords[1]) for _, coords in batch_items)
   params = {
       "latitude": lats,
       "longitude": lons,
@@ -90,10 +89,32 @@ def build_dashboard():
       "timezone": "Asia/Kolkata",
       "forecast_days": 2,
   }
+  headers = {"User-Agent": "IndiaStormLookout/1.0"}
 
-  results = requests.get(
-      "https://open-meteo.com", params=params
-  ).json()
+  for attempt in range(3):
+    resp = requests.get(
+        "https://open-meteo.com",
+        params=params,
+        headers=headers,
+        timeout=20,
+    )
+    if resp.status_code == 200 and resp.text.strip():
+      data = resp.json()
+      return data if isinstance(data, list) else [data]
+    time.sleep(2)
+  raise RuntimeError(
+      f"Open-Meteo failed ({resp.status_code}): {resp.text[:150]}"
+  )
+
+
+def build_dashboard():
+  items = list(INDIA_LOCATIONS.items())
+  results = []
+  # Fetch in small batches of 20 so the API never drops the connection
+  for i in range(0, len(items), 20):
+    results.extend(fetch_batch(items[i : i + 20]))
+    time.sleep(1)
+
   ist = pytz.timezone("Asia/Kolkata")
   now_ist = datetime.datetime.now(ist)
   current_hour_str = now_ist.strftime("%Y-%m-%dT%H:00")
@@ -103,7 +124,7 @@ def build_dashboard():
   alert_cards = []
 
   for idx, data in enumerate(results):
-    city = names[idx]
+    city = items[idx][0]
     hourly = data["hourly"]
     times = hourly["time"]
     codes = hourly["weather_code"]
@@ -197,4 +218,3 @@ def build_dashboard():
 
 if __name__ == "__main__":
   build_dashboard()
-
