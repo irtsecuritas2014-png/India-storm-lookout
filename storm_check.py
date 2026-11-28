@@ -1,4 +1,5 @@
 import datetime
+import time
 import pytz
 import requests
 
@@ -29,52 +30,65 @@ CITIES = {
     "Kochi": (9.9312, 76.2673),
 }
 
+HEADERS = {
+    "User-Agent": (
+        "IndiaStormLookout/1.0"
+        " (https://github.com/irtsecuritas2014-png/India-storm-lookout)"
+    )
+}
+
+
+def fetch_city(lat, lon):
+  url = f"https://met.no{lat:.4f}&lon={lon:.4f}"
+  resp = requests.get(url, headers=HEADERS, timeout=15)
+  resp.raise_for_status()
+  return resp.json()["properties"]["timeseries"]
+
 
 def build_dashboard():
-  items = list(CITIES.items())
-  params = {
-      "latitude": ",".join(str(lat) for _, (lat, lon) in items),
-      "longitude": ",".join(str(lon) for _, (lat, lon) in items),
-      "hourly": "weather_code,precipitation_probability,wind_gusts_10m,cape",
-      "timezone": "Asia/Kolkata",
-      "forecast_days": 2,
-  }
-  results = requests.get(
-      "https://open-meteo.com", params=params, timeout=20
-  ).json()
-
   ist = pytz.timezone("Asia/Kolkata")
-  now_ist = datetime.datetime.now(ist)
-  current_hour = now_ist.strftime("%Y-%m-%dT%H:00")
+  now_utc = datetime.datetime.now(datetime.timezone.utc)
+  now_ist = now_utc.astimezone(ist)
   display_time = now_ist.strftime("%d %b %Y, %I:%M %p IST")
 
   gurugram_html = ""
   alert_cards = []
 
-  for (city, _), data in zip(items, results):
-    h = data["hourly"]
-    try:
-      idx = h["time"].index(current_hour)
-    except ValueError:
-      idx = 0
+  for city, (lat, lon) in CITIES.items():
+    series = fetch_city(lat, lon)
+    upcoming = [
+        s
+        for s in series
+        if datetime.datetime.fromisoformat(s["time"].replace("Z", "+00:00"))
+        >= now_utc - datetime.timedelta(hours=1)
+    ][:6]
 
     rows = []
     has_storm = False
-    for i in range(idx, min(idx + 6, len(h["time"]))):
-      t = h["time"][i][-5:]
-      w = h["weather_code"][i] or 0
-      c = h["cape"][i] or 0
-      g = h["wind_gusts_10m"][i] or 0
-      r = h["precipitation_probability"][i] or 0
+    for entry in upcoming:
+      dt_ist = datetime.datetime.fromisoformat(
+          entry["time"].replace("Z", "+00:00")
+      ).astimezone(ist)
+      t_str = dt_ist.strftime("%H:%M")
+      details = entry.get("data", {}).get("instant", {}).get("details", {})
+      next1 = entry.get("data", {}).get("next_1_hours", {})
+      symbol = next1.get("summary", {}).get("symbol_code", "")
+      rain_mm = next1.get("details", {}).get("precipitation_amount", 0.0)
+      wind_kmh = round((details.get("wind_speed") or 0.0) * 3.6, 1)
+      gust_raw = details.get("wind_speed_of_gust")
+      gust_kmh = round(gust_raw * 3.6, 1) if gust_raw is not None else wind_kmh
 
-      is_storm = w in (95, 96, 99) or c > 1000 or g > 40
+      is_storm = ("thunder" in symbol) or (gust_kmh >= 40) or (rain_mm >= 10.0)
       if is_storm:
         has_storm = True
+
       if is_storm or city == "Gurugram":
         badge = "STORM RISK" if is_storm else "Clear"
         cls = "storm-row" if is_storm else ""
+        cond = symbol.replace("_", " ").title() if symbol else "Clear"
         rows.append(
-            f"<tr class='{cls}'><td>{t}</td><td>{badge}</td><td>{r}%</td><td>{g} km/h</td><td>{c} J/kg</td></tr>"
+            f"<tr class='{cls}'><td>{t_str}</td><td>{badge}</td>"
+            f"<td>{cond}</td><td>{rain_mm} mm</td><td>{gust_kmh} km/h</td></tr>"
         )
 
     if city == "Gurugram":
@@ -85,7 +99,7 @@ def build_dashboard():
       )
       gurugram_html = (
           f"<div class='card g-card'><h2>Gurugram 6-Hour Outlook {tag}</h2>"
-          "<table><tr><th>Time</th><th>Status</th><th>Rain</th><th>Gusts</th><th>CAPE</th></tr>"
+          "<table><tr><th>Time</th><th>Status</th><th>Sky</th><th>Rain</th><th>Wind/Gusts</th></tr>"
           + "".join(rows)
           + "</table></div>"
       )
@@ -93,10 +107,11 @@ def build_dashboard():
     if has_storm:
       alert_cards.append(
           f"<div class='card a-card'><h3>{city}</h3>"
-          "<table><tr><th>Time</th><th>Status</th><th>Rain</th><th>Gusts</th><th>CAPE</th></tr>"
+          "<table><tr><th>Time</th><th>Status</th><th>Sky</th><th>Rain</th><th>Wind/Gusts</th></tr>"
           + "".join(rows)
           + "</table></div>"
       )
+    time.sleep(0.15)
 
   india_section = (
       "".join(alert_cards)
