@@ -80,8 +80,8 @@ INDIA_LOCATIONS = {
 
 
 def fetch_batch(batch_items):
-  lats = ",".join(str(coords[0]) for _, coords in batch_items)
-  lons = ",".join(str(coords[1]) for _, coords in batch_items)
+  lats = ",".join(str(lat) for _, (lat, lon) in batch_items)
+  lons = ",".join(str(lon) for _, (lat, lon) in batch_items)
   params = {
       "latitude": lats,
       "longitude": lons,
@@ -110,7 +110,6 @@ def fetch_batch(batch_items):
 def build_dashboard():
   items = list(INDIA_LOCATIONS.items())
   results = []
-  # Fetch in small batches of 20 so the API never drops the connection
   for i in range(0, len(items), 20):
     results.extend(fetch_batch(items[i : i + 20]))
     time.sleep(1)
@@ -123,8 +122,7 @@ def build_dashboard():
   gurugram_html = ""
   alert_cards = []
 
-  for idx, data in enumerate(results):
-    city = items[idx][0]
+  for (city, _), data in zip(items, results):
     hourly = data["hourly"]
     times = hourly["time"]
     codes = hourly["weather_code"]
