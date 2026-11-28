@@ -127,7 +127,7 @@ def build_dashboard():
       if is_storm:
         has_storm = True
       if is_storm or city == "Gurugram":
-        badge = "⚠️ STORM RISK" if is_storm else "✅ Clear"
+        badge = "STORM RISK" if is_storm else "Clear"
         row_cls = "storm-row" if is_storm else ""
         rows.append(
             f"<tr class='{row_cls}'><td>{t_str}</td><td>{badge}</td>"
@@ -136,66 +136,67 @@ def build_dashboard():
 
     if city == "Gurugram":
       status_banner = (
-          "<span class='badge-alert'>⚠️ STORM WATCH ACTIVE</span>"
+          "<span class='badge-alert'>STORM WATCH ACTIVE</span>"
           if has_storm
-          else "<span class='badge-clear'>✅ NO SEVERE STORMS</span>"
+          else "<span class='badge-clear'>NO SEVERE STORMS</span>"
       )
-      gurugram_html = f"""
-            <div class="card gurugram-card">
-                <h2>📍 Gurugram 6-Hour Outlook {status_banner}</h2>
-                <table>
-                    <tr><th>Time</th><th>Status</th><th>Rain</th><th>Wind Gusts</th><th>CAPE</th></tr>
-                    {''.join(rows)}
-                </table>
-            </div>
-            """
+      gurugram_html = (
+          "<div class='card gurugram-card'>"
+          f"<h2>Gurugram 6-Hour Outlook {status_banner}</h2>"
+          "<table><tr><th>Time</th><th>Status</th><th>Rain</th><th>Wind Gusts</th><th>CAPE</th></tr>"
+          + "".join(rows)
+          + "</table></div>"
+      )
 
     if has_storm:
-      alert_cards.append(f"""
-            <div class="card alert-card">
-                <h3>🚨 {city}</h3>
-                <table>
-                    <tr><th>Time</th><th>Status</th><th>Rain</th><th>Wind Gusts</th><th>CAPE</th></tr>
-                    {''.join(rows)}
-                </table>
-            </div>
-            """)
+      alert_cards.append(
+          "<div class='card alert-card'>"
+          f"<h3>{city}</h3>"
+          "<table><tr><th>Time</th><th>Status</th><th>Rain</th><th>Wind Gusts</th><th>CAPE</th></tr>"
+          + "".join(rows)
+          + "</table></div>"
+      )
 
   if not alert_cards:
-    india_section = "<div class='card clear-box'>✅ All 72 monitored cities and districts across India are clear of severe storm indicators for the next 6 hours.</div>"
+    india_section = (
+        "<div class='card clear-box'>All 72 monitored cities and districts across"
+        " India are clear of severe storm indicators for the next 6 hours.</div>"
+    )
   else:
     india_section = "".join(alert_cards)
 
-  html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>India Storm Lookout</title>
-    <style>
-        body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }}
-        .container {{ max-width: 800px; margin: auto; }}
-        h1 {{ margin-bottom: 4px; color: #38bdf8; }}
-        .sub {{ color: #94a3b8; font-size: 0.9rem; margin-bottom: 20px; }}
-        .card {{ background: #1e293b; border-radius: 10px; padding: 16px; margin-bottom: 16px; border: 1px solid #334155; }}
-        .gurugram-card {{ border-left: 5px solid #38bdf8; }}
-        .alert-card {{ border-left: 5px solid #ef4444; }}
-        .clear-box {{ border-left: 5px solid #22c55e; color: #bbf7d0; }}
-        h2, h3 {{ margin-top: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }}
-        .badge-alert {{ background: #dc2626; color: white; font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; }}
-        .badge-clear {{ background: #16a34a; color: white; font-size: 0.75rem; padding: 4px 8px; border-radius: 6px; }}
-        table {{ width: 100%; border-collapse: collapse; font-size: 0.9rem; }}
-        th, td {{ text-align: left; padding: 8px; border-bottom: 1px solid #334155; }}
-        th {{ color: #94a3b8; }}
-        .storm-row {{ background: rgba(239, 68, 68, 0.15); font-weight: bold; }}
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>⛈️ India Storm Lookout</h1>
-        <div class="sub">Auto-updates every 30 mins • Last checked: <strong>{display_time}</strong></div>
-        {gurugram_html}
-        <h2>🇮🇳 Active All-India Storm Alerts ({len(alert_cards)})</h2>
-        {india_section}
-    </div>
-</body>
+  html = (
+      "<!DOCTYPE html><html lang='en'><head><meta charset='UTF-8'>"
+      "<meta name='viewport' content='width=device-width, initial-scale=1.0'>"
+      "<title>India Storm Lookout</title><style>"
+      "body{font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:20px;}"
+      ".container{max-width:800px;margin:auto;}"
+      "h1{margin-bottom:4px;color:#38bdf8;}"
+      ".sub{color:#94a3b8;font-size:0.9rem;margin-bottom:20px;}"
+      ".card{background:#1e293b;border-radius:10px;padding:16px;margin-bottom:16px;border:1px solid #334155;}"
+      ".gurugram-card{border-left:5px solid #38bdf8;}"
+      ".alert-card{border-left:5px solid #ef4444;}"
+      ".clear-box{border-left:5px solid #22c55e;color:#bbf7d0;}"
+      "h2,h3{margin-top:0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;}"
+      ".badge-alert{background:#dc2626;color:white;font-size:0.75rem;padding:4px 8px;border-radius:6px;}"
+      ".badge-clear{background:#16a34a;color:white;font-size:0.75rem;padding:4px 8px;border-radius:6px;}"
+      "table{width:100%;border-collapse:collapse;font-size:0.9rem;}"
+      "th,td{text-align:left;padding:8px;border-bottom:1px solid #334155;}"
+      "th{color:#94a3b8;}"
+      ".storm-row{background:rgba(239,68,68,0.15);font-weight:bold;}"
+      "</style></head><body><div class='container'>"
+      "<h1>India Storm Lookout</h1>"
+      f"<div class='sub'>Auto-updates every 30 mins | Last checked: <strong>{display_time}</strong></div>"
+      + gurugram_html
+      + f"<h2>Active All-India Storm Alerts ({len(alert_cards)})</h2>"
+      + india_section
+      + "</div></body></html>"
+  )
+
+  with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html)
+  print("Successfully generated index.html")
+
+
+if __name__ == "__main__":
+  build_dashboard()
